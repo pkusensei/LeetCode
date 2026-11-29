@@ -9,88 +9,67 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn max_revenue(positions: Vec<i32>, revenue: Vec<i32>, gap: i32, boost: i32) -> i64 {
-    let n = positions.len();
-    let mut prefix = vec![[0, 0]; n];
-    for i in 0..n {
-        prefix[i][1] = i64::from(revenue[i]);
+pub fn range_weighted_sum(mut nums: Vec<i32>, queries: Vec<Vec<i32>>) -> Vec<i64> {
+    let n = nums.len();
+    let mut ft = FenwickTree::new(n);
+    let mut ift = FenwickTree::new(n);
+    for (i, &num) in nums.iter().enumerate() {
+        let num = i64::from(num);
+        ft.update(1 + i, num);
+        ift.update(1 + i, (1 + i as i64) * num);
     }
-    let mut suffix = prefix.clone();
-    let mut res = 0;
-    for idx in 0..n {
-        if idx > 0 {
-            prefix[idx][0] = prefix[idx][0]
-                .max(prefix[idx - 1][0])
-                .max(prefix[idx - 1][1]);
-        }
-        let left = positions.partition_point(|&v| v <= positions[idx] - gap);
-        if left > 0 {
-            prefix[idx][1] = prefix[idx][1]
-                .max(prefix[left - 1][0].max(prefix[left - 1][1]) + i64::from(revenue[idx]));
-        }
-    }
-    for idx in (0..n).rev() {
-        if idx < n - 1 {
-            suffix[idx][0] = suffix[idx][0]
-                .max(suffix[1 + idx][0])
-                .max(suffix[1 + idx][1]);
-        }
-        let right = positions.partition_point(|&v| v < positions[idx] + gap);
-        if right < n {
-            suffix[idx][1] = suffix[idx][1]
-                .max(suffix[right][0].max(suffix[right][1]) + i64::from(revenue[idx]));
-        }
-    }
-    res = res.max(prefix[n - 1][0]).max(prefix[n - 1][1]);
-    for idx in 0..n {
-        let curr = i64::from(boost) * i64::from(revenue[idx]);
-        res = res.max(curr);
-        let right = positions.partition_point(|&v| v < positions[idx] + 2 * gap);
-        let left = positions.partition_point(|&v| v <= positions[idx] - 2 * gap);
-        if idx == 0 {
-            let v = suffix.get(right).unwrap_or(&[0, 0]);
-            res = res.max(curr + v[0].max(v[1]));
-        } else if idx == n - 1 {
-            if left > 0 {
-                let v = prefix[left - 1];
-                res = res.max(curr + v[0].max(v[1]));
-            }
+    let mut res = vec![];
+    for q in &queries {
+        if q[0] == 1 {
+            let [idx, val] = q[1..] else { unreachable!() };
+            let idx = idx as usize;
+            let delta = i64::from(val - nums[idx]);
+            nums[idx] = val;
+            ft.update(1 + idx, delta);
+            ift.update(1 + idx, (1 + idx as i64) * delta);
         } else {
-            let a = suffix.get(right).unwrap_or(&[0, 0]);
-            let b = if left > 0 { prefix[left - 1] } else { [0, 0] };
-            res = res.max(curr + a[0].max(a[1]) + b[0].max(b[1]));
+            let [left, right] = q[1..] else {
+                unreachable!()
+            };
+            let [ql, qr] = [left, right].map(|v| 1 + v as usize);
+            res.push(ift.range_query(ql, qr) - i64::from(left) * ft.range_query(ql, qr));
         }
     }
     res
 }
 
-fn dfs(
-    positions: &[i32],
-    revenue: &[i32],
-    gap: i32,
-    boost: i32,
-    idx: usize,
-    memo: &mut [[i64; 2]],
-) -> i64 {
-    if idx >= positions.len() {
-        return 0;
+struct FenwickTree {
+    tree: Vec<i64>,
+    n: usize,
+}
+
+impl FenwickTree {
+    fn new(n: usize) -> Self {
+        Self {
+            tree: vec![0; 1 + n],
+            n,
+        }
     }
-    let used = usize::from(boost == 0);
-    if memo[idx][used] > -1 {
-        return memo[idx][used];
+
+    fn update(&mut self, mut idx: usize, val: i64) {
+        while idx <= self.n {
+            self.tree[idx] += val;
+            idx += idx & idx.wrapping_neg();
+        }
     }
-    let skip = dfs(positions, revenue, gap, boost, 1 + idx, memo);
-    let i = positions.partition_point(|&v| v < positions[idx] + gap);
-    let mut take = i64::from(revenue[idx]) + dfs(positions, revenue, gap, boost, i, memo);
-    if boost > 0 {
-        let i = positions.partition_point(|&v| v < positions[idx] + 2 * gap);
-        let v =
-            i64::from(revenue[idx]) * i64::from(boost) + dfs(positions, revenue, gap, 0, i, memo);
-        take = take.max(v);
+
+    fn query(&self, mut idx: usize) -> i64 {
+        let mut res = 0;
+        while idx > 0 {
+            res += self.tree[idx];
+            idx -= idx & idx.wrapping_neg()
+        }
+        res
     }
-    let res = take.max(skip);
-    memo[idx][used] = res;
-    res
+
+    fn range_query(&self, left: usize, right: usize) -> i64 {
+        self.query(right) - self.query(left - 1)
+    }
 }
 
 #[cfg(test)]
