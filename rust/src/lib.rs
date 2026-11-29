@@ -9,24 +9,21 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn find_mirror_exception(nums: Vec<i32>) -> i32 {
-    use std::collections::HashSet;
-    let set: HashSet<i32> = nums.iter().copied().collect();
-    let mut res = None;
-    for &num in set.iter() {
-        let s: i32 = num
-            .to_string()
-            .chars()
-            .rev()
-            .collect::<String>()
-            .parse()
-            .unwrap();
-        if !set.contains(&s) {
-            res = Some(num);
-            break;
-        }
+pub fn count_valid_strings(n: i32, k: i32) -> i32 {
+    let [n, k] = [n, k].map(i64::from);
+    (mod_pow(26, k) * mod_pow(25, n - k) % M) as i32
+}
+
+const M: i64 = 1_000_000_007;
+const fn mod_pow(b: i64, exp: i64) -> i64 {
+    if exp == 0 {
+        return 1;
     }
-    res.unwrap_or(-1)
+    if exp & 1 == 0 {
+        mod_pow(b * b % M, exp >> 1)
+    } else {
+        mod_pow(b * b % M, exp >> 1) * b % M
+    }
 }
 
 #[cfg(test)]
