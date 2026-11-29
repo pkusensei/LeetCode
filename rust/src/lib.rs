@@ -9,40 +9,63 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn maximum_sale_items(items: Vec<Vec<i32>>, budget: i32) -> i32 {
-    use std::collections::HashMap;
-
-    let mut factors = HashMap::new();
-    let mut max_factor = 1;
-    let mut min_price = i32::MAX;
-    for item in items.iter() {
-        let [factor, price] = item[..] else {
-            unreachable!()
-        };
-        *factors.entry(factor).or_insert(0) += 1;
-        max_factor = max_factor.max(factor);
-        min_price = min_price.min(price);
+pub fn friend_requests(n: i32, restrictions: Vec<Vec<i32>>, requests: Vec<Vec<i32>>) -> Vec<bool> {
+    let n = n as usize;
+    let mut dsu = DSU::new(n);
+    let mut res = Vec::with_capacity(n);
+    'out: for req in requests.iter() {
+        let [x, y] = [0, 1].map(|i| dsu.find(req[i] as usize));
+        if x == y {
+            res.push(true);
+            continue;
+        }
+        for rest in restrictions.iter() {
+            let [a, b] = [0, 1].map(|i| dsu.find(rest[i] as usize));
+            if x.min(y) == a.min(b) && x.max(y) == a.max(b) {
+                res.push(false);
+                continue 'out;
+            }
+        }
+        dsu.union(x, y);
+        res.push(true);
     }
-    let mut freq = HashMap::new();
-    for &factor in factors.keys() {
-        for f in (factor..=max_factor).step_by(factor as usize) {
-            *freq.entry(factor).or_insert(0) += factors.get(&f).unwrap_or(&0);
+    res
+}
+
+struct DSU {
+    parent: Vec<usize>,
+    rank: Vec<i32>,
+}
+
+impl DSU {
+    fn new(n: usize) -> Self {
+        Self {
+            parent: (0..n).collect(),
+            rank: vec![0; n],
         }
     }
-    let mut to_buy: Vec<_> = items
-        .iter()
-        .map(|v| (v[1], freq[&v[0]] - 1))
-        .filter(|&(price, free)| price < 2 * min_price && free > 0)
-        .collect();
-    to_buy.sort_unstable();
-    let mut res = 0;
-    let mut budget = budget;
-    for (price, free) in to_buy {
-        let curr = free.min(budget / price);
-        res += 2 * curr;
-        budget -= curr * price;
+
+    fn find(&mut self, v: usize) -> usize {
+        if self.parent[v] != v {
+            self.parent[v] = self.find(self.parent[v])
+        }
+        self.parent[v]
     }
-    res + budget / min_price
+
+    fn union(&mut self, x: usize, y: usize) {
+        let [rx, ry] = [x, y].map(|v| self.find(v));
+        if rx == ry {
+            return;
+        }
+        match self.rank[rx].cmp(&self.rank[ry]) {
+            std::cmp::Ordering::Less => self.parent[rx] = ry,
+            std::cmp::Ordering::Equal => {
+                self.rank[rx] += 1;
+                self.parent[ry] = rx;
+            }
+            std::cmp::Ordering::Greater => self.parent[ry] = rx,
+        }
+    }
 }
 
 #[cfg(test)]
