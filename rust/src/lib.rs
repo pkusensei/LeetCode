@@ -9,37 +9,40 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn max_revenue(positions: Vec<i32>, revenue: Vec<i32>, gap: i32, boost: i32) -> i64 {
-    let n = positions.len();
-    let mut prefix = vec![0; n];
-    for idx in 0..n {
-        if idx > 0 {
-            prefix[idx] = prefix[idx - 1];
+struct Cashier {
+    prices: [f64; 201],
+    discount: f64,
+    n: i32,
+    count: i32,
+}
+
+impl Cashier {
+    fn new(n: i32, discount: i32, products: Vec<i32>, prices: Vec<i32>) -> Self {
+        let mut p = [0.0; 201];
+        for (&pro, &pri) in products.iter().zip(&prices) {
+            p[pro as usize] = f64::from(pri);
         }
-        let left = positions.partition_point(|&v| v <= positions[idx] - gap);
-        let curr = i64::from(revenue[idx]) + if left > 0 { prefix[left - 1] } else { 0 };
-        prefix[idx] = prefix[idx].max(curr);
-    }
-    let mut res = prefix[n - 1];
-    let mut suffix = vec![0; n];
-    for idx in (0..n).rev() {
-        if idx < n - 1 {
-            suffix[idx] = suffix[1 + idx];
+        Self {
+            prices: p,
+            discount: (100.0 - f64::from(discount)) / 100.0,
+            n,
+            count: 0,
         }
-        let right = positions.partition_point(|&v| v < positions[idx] + gap);
-        let curr = i64::from(revenue[idx]) + suffix.get(right).unwrap_or(&0);
-        suffix[idx] = suffix[idx].max(curr);
     }
-    for idx in 0..n {
-        let curr = i64::from(boost) * i64::from(revenue[idx]);
-        res = res.max(curr);
-        let right = positions.partition_point(|&v| v < positions[idx] + 2 * gap);
-        let left = positions.partition_point(|&v| v <= positions[idx] - 2 * gap);
-        let temp =
-            curr + suffix.get(right).unwrap_or(&0) + if left > 0 { prefix[left - 1] } else { 0 };
-        res = res.max(temp);
+
+    fn get_bill(&mut self, product: Vec<i32>, amount: Vec<i32>) -> f64 {
+        let mut p = 0.0;
+        for (&pro, &a) in product.iter().zip(&amount) {
+            p += self.prices[pro as usize] * f64::from(a);
+        }
+        self.count += 1;
+        if self.count == self.n {
+            self.count = 0;
+            p * self.discount
+        } else {
+            p
+        }
     }
-    res
 }
 
 #[cfg(test)]
