@@ -9,40 +9,32 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-struct Cashier {
-    prices: [f64; 201],
-    discount: f64,
-    n: i32,
-    count: i32,
+pub fn nth_ugly_number(n: i32, a: i32, b: i32, c: i32) -> i32 {
+    let [n, a, b, c] = [n, a, b, c].map(i64::from);
+    let ab = lcm(a, b);
+    let bc = lcm(c, b);
+    let ac = lcm(a, c);
+    let abc = lcm(a, bc);
+    let mut left = 1;
+    let mut right = i64::MAX >> 2;
+    let count = move |mid| mid / a + mid / b + mid / c - mid / ab - mid / ac - mid / bc + mid / abc;
+    while left < right {
+        let mid = left + (right - left) / 2;
+        if count(mid) < n {
+            left = 1 + mid
+        } else {
+            right = mid
+        }
+    }
+    left as i32
 }
 
-impl Cashier {
-    fn new(n: i32, discount: i32, products: Vec<i32>, prices: Vec<i32>) -> Self {
-        let mut p = [0.0; 201];
-        for (&pro, &pri) in products.iter().zip(&prices) {
-            p[pro as usize] = f64::from(pri);
-        }
-        Self {
-            prices: p,
-            discount: (100.0 - f64::from(discount)) / 100.0,
-            n,
-            count: 0,
-        }
-    }
+const fn gcd(a: i64, b: i64) -> i64 {
+    if a == 0 { b } else { gcd(b % a, a) }
+}
 
-    fn get_bill(&mut self, product: Vec<i32>, amount: Vec<i32>) -> f64 {
-        let mut p = 0.0;
-        for (&pro, &a) in product.iter().zip(&amount) {
-            p += self.prices[pro as usize] * f64::from(a);
-        }
-        self.count += 1;
-        if self.count == self.n {
-            self.count = 0;
-            p * self.discount
-        } else {
-            p
-        }
-    }
+const fn lcm(a: i64, b: i64) -> i64 {
+    a / gcd(a, b) * b
 }
 
 #[cfg(test)]
