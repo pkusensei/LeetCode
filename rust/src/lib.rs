@@ -9,69 +9,77 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn smallest_string_with_swaps(s: String, pairs: Vec<Vec<i32>>) -> String {
-    use std::collections::HashMap;
-    let mut s = s.into_bytes();
-    let n = s.len();
-    let mut dsu = DSU::new(n);
-    for p in pairs.iter() {
-        let [x, y] = p[..] else { unreachable!() };
-        dsu.union(x as usize, y as usize);
-    }
-    let mut groups = HashMap::new();
-    for (i, &b) in s.iter().enumerate() {
-        let root = dsu.find(i);
-        let v = groups.entry(root).or_insert((vec![], [0; 26]));
-        v.0.push(i);
-        v.1[usize::from(b - b'a')] += 1;
-    }
-    for (ids, mut freq) in groups.into_values() {
-        let mut i = 0;
-        for idx in ids {
-            while freq[i] == 0 {
-                i += 1;
-            }
-            s[idx] = i as u8 + b'a';
-            freq[i] -= 1;
+pub fn sort_items(n: i32, m: i32, mut group: Vec<i32>, before_items: Vec<Vec<i32>>) -> Vec<i32> {
+    let [n, m] = [n, m].map(|v| v as usize);
+    let mut adj = vec![vec![]; n];
+    let mut indegs = vec![0; n];
+    for (i, before) in before_items.iter().enumerate() {
+        indegs[i] += before.len();
+        for &v in before {
+            adj[v as usize].push(i);
         }
     }
-    String::from_utf8(s).unwrap()
+    let nodes = topo(&adj, &mut indegs);
+    if nodes.len() < n {
+        return vec![];
+    }
+    let mut group_nodes = vec![vec![]; m];
+    for node in nodes {
+        let g = group[node];
+        if g >= 0 {
+            group_nodes[g as usize].push(node);
+        } else {
+            // no group, but could have before relationship
+            // put in singleton group
+            group[node] = group_nodes.len() as i32;
+            group_nodes.push(vec![node]);
+        }
+    }
+    let mm = group_nodes.len();
+    let mut gadj = vec![vec![]; mm];
+    let mut gindegs = vec![0; mm];
+    for node in 0..n {
+        let to = group[node] as usize;
+        for &before in &before_items[node] {
+            let from = group[before as usize] as usize;
+            if from != to {
+                gindegs[to] += 1;
+                gadj[from].push(to);
+            }
+        }
+    }
+    let sorted_groups = topo(&gadj, &mut gindegs);
+    if sorted_groups.len() < mm {
+        vec![]
+    } else {
+        sorted_groups
+            .into_iter()
+            .flat_map(|g| group_nodes[g].iter().copied())
+            .map(|v| v as i32)
+            .collect()
+    }
 }
 
-struct DSU {
-    parent: Vec<usize>,
-    rank: Vec<i32>,
-}
+fn topo(adj: &[Vec<usize>], indegs: &mut [usize]) -> Vec<usize> {
+    use std::collections::VecDeque;
 
-impl DSU {
-    fn new(n: usize) -> Self {
-        Self {
-            parent: (0..n).collect(),
-            rank: vec![0; n],
-        }
-    }
-
-    fn find(&mut self, v: usize) -> usize {
-        if self.parent[v] != v {
-            self.parent[v] = self.find(self.parent[v])
-        }
-        self.parent[v]
-    }
-
-    fn union(&mut self, x: usize, y: usize) {
-        let [rx, ry] = [x, y].map(|v| self.find(v));
-        if rx == ry {
-            return;
-        }
-        match self.rank[rx].cmp(&self.rank[ry]) {
-            std::cmp::Ordering::Less => self.parent[rx] = ry,
-            std::cmp::Ordering::Equal => {
-                self.parent[ry] = rx;
-                self.rank[rx] += 1;
+    let n = adj.len();
+    let mut res = Vec::with_capacity(n);
+    let mut queue: VecDeque<_> = indegs
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &d)| if d == 0 { Some(i) } else { None })
+        .collect();
+    while let Some(node) = queue.pop_front() {
+        res.push(node);
+        for &next in &adj[node] {
+            indegs[next] -= 1;
+            if indegs[next] == 0 {
+                queue.push_back(next);
             }
-            std::cmp::Ordering::Greater => self.parent[ry] = rx,
         }
     }
+    res
 }
 
 #[cfg(test)]
