@@ -9,27 +9,22 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn candy_distribution(mut num_adults: i32, mut num_children: i32) -> i32 {
-    let [mut a, mut b] = [4, 8];
-    num_children += 1;
-    let both = (num_adults / a).min(num_children / b);
-    num_adults -= a * both;
-    num_children -= b * both;
-    let mut turn = both;
-    if num_children <= b {
-        if num_children > 0 {
-            turn += 1;
-        }
-    } else {
-        b += a - num_adults;
-        num_children -= b;
-        turn += 1;
-        b = 12;
-        if num_children > 0 {
-            turn += num_children / b + if num_children % b > 0 { 1 } else { 0 };
-        }
-    }
-    5 * (turn - 1)
+pub fn decrypt_message(s: String) -> String {
+    let mut v: Vec<_> = s
+        .split_ascii_whitespace()
+        .flat_map(|s| {
+            let (a, b) = s.split_once('#').unwrap();
+            let mut a = a.as_bytes().to_vec();
+            let b = 26 - b.parse::<i32>().unwrap() % 26;
+            for v in a.iter_mut() {
+                *v = ((*v) - b'a' + b as u8) % 26 + b'a';
+            }
+            a.push(b' ');
+            a
+        })
+        .collect();
+    v.pop();
+    String::from_utf8(v).unwrap()
 }
 
 #[cfg(test)]
@@ -66,8 +61,5 @@ mod tests {
     fn basics() {}
 
     #[test]
-    fn test() {
-        assert_eq!(candy_distribution(3, 20), 5);
-        assert_eq!(candy_distribution(0, 7), 0);
-    }
+    fn test() {}
 }
