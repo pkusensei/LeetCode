@@ -9,22 +9,87 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn decrypt_message(s: String) -> String {
-    let mut v: Vec<_> = s
-        .split_ascii_whitespace()
-        .flat_map(|s| {
-            let (a, b) = s.split_once('#').unwrap();
-            let mut a = a.as_bytes().to_vec();
-            let b = 26 - b.parse::<i32>().unwrap() % 26;
-            for v in a.iter_mut() {
-                *v = ((*v) - b'a' + b as u8) % 26 + b'a';
+pub fn rearrange_array(nums: Vec<i32>, mut k: i64) -> Vec<i32> {
+    use std::{collections::BTreeMap, iter};
+    let sum: i64 = nums.iter().map(|&v| i64::from(v)).sum();
+    if sum < k {
+        return nums;
+    }
+    if sum == k {
+        return vec![];
+    }
+    let mut map = nums.iter().fold(BTreeMap::new(), |mut acc, &v| {
+        *acc.entry(i64::from(v)).or_insert(0) += 1;
+        acc
+    });
+    let mut res = vec![];
+    while let Some((&num, &f)) = map.range(..k).next_back() {
+        k -= num;
+        let f = f - 1;
+        if f == 0 {
+            map.remove(&num);
+        } else {
+            map.insert(num, f);
+        }
+        res.push(num as i32);
+    }
+    if let Some((&num, f)) = map.range(1 + k..).next() {
+        k -= num;
+        res.push(num as i32);
+        let f = f - 1;
+        if f == 0 {
+            map.remove(&num);
+        } else {
+            map.insert(num, f);
+        }
+    }
+    if k > 0 {
+        return vec![];
+    }
+    for (num, f) in map {
+        res.extend(iter::repeat_n(num as i32, f));
+    }
+    res
+}
+
+pub fn longest_mirror_subsequence(nums: Vec<i32>) -> i32 {
+    use std::collections::HashSet;
+
+    let n = nums.len();
+    let mut prefix = vec![];
+    let mut prev = HashSet::from([(0, 0)]);
+    for &num in nums.iter() {
+        let mut curr = prev.clone();
+        for (sum, len) in prev.iter() {
+            let sum = sum + num;
+            let len = 1 + len;
+            curr.insert((sum, len));
+        }
+        prefix.push(curr.clone());
+        prev = curr;
+    }
+    prev = HashSet::from([(0, 0)]);
+    let mut res = 1;
+    for (idx, &num) in nums.iter().enumerate().rev() {
+        if idx > 0 {
+            for v in &prefix[idx - 1] {
+                if prev.contains(v) {
+                    res = res.max(1 + 2 * v.1);
+                }
             }
-            a.push(b' ');
-            a
-        })
-        .collect();
-    v.pop();
-    String::from_utf8(v).unwrap()
+        }
+        let mut curr = prev.clone();
+        for (sum, len) in prev.iter() {
+            let sum = sum + num;
+            let len = 1 + len;
+            if idx > 0 && prefix[idx - 1].contains(&(sum, len)) {
+                res = res.max(2 * len);
+            }
+            curr.insert((sum, len));
+        }
+        prev = curr;
+    }
+    res
 }
 
 #[cfg(test)]
@@ -61,5 +126,7 @@ mod tests {
     fn basics() {}
 
     #[test]
-    fn test() {}
+    fn test() {
+        assert_eq!(rearrange_array(vec![2, 1, 2, 1], 4), [1, 2, 2, 1])
+    }
 }
