@@ -9,87 +9,31 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn rearrange_array(nums: Vec<i32>, mut k: i64) -> Vec<i32> {
-    use std::{collections::BTreeMap, iter};
-    let sum: i64 = nums.iter().map(|&v| i64::from(v)).sum();
-    if sum < k {
-        return nums;
-    }
-    if sum == k {
-        return vec![];
-    }
-    let mut map = nums.iter().fold(BTreeMap::new(), |mut acc, &v| {
-        *acc.entry(i64::from(v)).or_insert(0) += 1;
-        acc
-    });
-    let mut res = vec![];
-    while let Some((&num, &f)) = map.range(..k).next_back() {
-        k -= num;
-        let f = f - 1;
-        if f == 0 {
-            map.remove(&num);
-        } else {
-            map.insert(num, f);
-        }
-        res.push(num as i32);
-    }
-    if let Some((&num, f)) = map.range(1 + k..).next() {
-        k -= num;
-        res.push(num as i32);
-        let f = f - 1;
-        if f == 0 {
-            map.remove(&num);
-        } else {
-            map.insert(num, f);
-        }
-    }
-    if k > 0 {
-        return vec![];
-    }
-    for (num, f) in map {
-        res.extend(iter::repeat_n(num as i32, f));
-    }
-    res
-}
-
-pub fn longest_mirror_subsequence(nums: Vec<i32>) -> i32 {
-    use std::collections::HashSet;
-
+pub fn rearrange_array(mut nums: Vec<i32>, mut k: i64) -> Vec<i32> {
     let n = nums.len();
-    let mut prefix = vec![];
-    let mut prev = HashSet::from([(0, 0)]);
-    for &num in nums.iter() {
-        let mut curr = prev.clone();
-        for (sum, len) in prev.iter() {
-            let sum = sum + num;
-            let len = 1 + len;
-            curr.insert((sum, len));
-        }
-        prefix.push(curr.clone());
-        prev = curr;
+    if n == 1 {
+        return if i64::from(nums[0]) == k {
+            vec![]
+        } else {
+            nums
+        };
     }
-    prev = HashSet::from([(0, 0)]);
-    let mut res = 1;
-    for (idx, &num) in nums.iter().enumerate().rev() {
-        if idx > 0 {
-            for v in &prefix[idx - 1] {
-                if prev.contains(v) {
-                    res = res.max(1 + 2 * v.1);
-                }
+    // put max to last
+    nums.select_nth_unstable(n - 1);
+    // put min to first
+    nums[..n - 1].select_nth_unstable(0);
+    for idx in 0..n {
+        k -= i64::from(nums[idx]);
+        if k == 0 {
+            if idx == n - 1 || nums[0] == nums[n - 1] {
+                return vec![];
             }
+            let i = if nums[idx] < nums[n - 1] { idx } else { 0 };
+            nums.swap(i, n - 1);
+            break;
         }
-        let mut curr = prev.clone();
-        for (sum, len) in prev.iter() {
-            let sum = sum + num;
-            let len = 1 + len;
-            if idx > 0 && prefix[idx - 1].contains(&(sum, len)) {
-                res = res.max(2 * len);
-            }
-            curr.insert((sum, len));
-        }
-        prev = curr;
     }
-    res
+    nums
 }
 
 #[cfg(test)]
@@ -127,6 +71,7 @@ mod tests {
 
     #[test]
     fn test() {
-        assert_eq!(rearrange_array(vec![2, 1, 2, 1], 4), [1, 2, 2, 1])
+        assert_eq!(rearrange_array(vec![4, 2, 2, 2], 6), [2, 2, 4, 2]);
+        assert_eq!(rearrange_array(vec![2, 1, 2, 1], 4), [2, 1, 2, 1]);
     }
 }
