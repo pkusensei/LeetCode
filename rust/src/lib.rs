@@ -6,41 +6,24 @@ mod matrix;
 mod seg_tree;
 mod trie;
 
-use std::collections::HashMap;
-
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn valid_arrangement(pairs: Vec<Vec<i32>>) -> Vec<Vec<i32>> {
-    let mut adj = pairs.iter().fold(HashMap::new(), |mut acc, p| {
-        acc.entry(p[0]).or_insert(vec![]).push(p[1]);
-        acc
-    });
-    let start = find_start(&pairs).unwrap_or(pairs[0][0]);
-    let mut path = vec![];
-    dfs(&mut adj, start, &mut path);
-    path.reverse();
-    path.windows(2).map(|w| w.to_vec()).collect()
-}
-
-fn dfs(adj: &mut HashMap<i32, Vec<i32>>, node: i32, path: &mut Vec<i32>) {
-    while let Some(v) = adj.get_mut(&node)
-        && let Some(next) = v.pop()
-    {
-        dfs(adj, next, path);
+pub fn simulate_array(mut nums: Vec<i32>, k: i32) -> Vec<i32> {
+    let n = nums.len();
+    for _ in 0..k {
+        let mut updated = nums.to_vec();
+        for i in 0..n {
+            if 0 < i && nums[i - 1] < nums[i] {
+                updated[i] += 1;
+            }
+            if i < n - 1 && nums[i] <= nums[1 + i] {
+                updated[i] -= 1;
+            }
+        }
+        nums = updated;
     }
-    path.push(node);
-}
-
-fn find_start(pairs: &[Vec<i32>]) -> Option<i32> {
-    let degrees = pairs.iter().fold(HashMap::new(), |mut acc, p| {
-        *acc.entry(p[0]).or_insert(0) += 1;
-        *acc.entry(p[1]).or_insert(0) -= 1;
-        acc
-    });
-    degrees
-        .into_iter()
-        .find_map(|(node, f)| if f == 1 { Some(node) } else { None })
+    nums
 }
 
 #[cfg(test)]
