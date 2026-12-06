@@ -6,43 +6,75 @@ mod matrix;
 mod seg_tree;
 mod trie;
 
-use std::{
-    cmp::Reverse,
-    collections::{BinaryHeap, HashMap},
-};
-
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn sort_array(mut nums: Vec<i32>, pre: Vec<i32>, cost: Vec<i32>) -> i32 {
-    let mask = encode(&nums);
-    let mut heap = BinaryHeap::from([(Reverse(0), mask, nums.clone())]);
-    let mut costs = HashMap::from([(mask, 0)]);
-    nums.sort_unstable();
-    let target = encode(&nums);
-    while let Some((Reverse(dist), mask, nums)) = heap.pop() {
-        if mask == target {
-            return dist;
+pub fn min_operations(nums: Vec<i32>) -> i32 {
+    use std::collections::HashMap;
+    let n = nums.len();
+    let mut map = HashMap::new();
+    let mut left = 0;
+    let mut right = n - 1;
+    while left < right {
+        if nums[left] != nums[right] {
+            let _n = map.len();
+            map.entry(nums[left]).or_insert(_n);
+            let _n = map.len();
+            map.entry(nums[right]).or_insert(_n);
         }
-        if costs.get(&mask).is_some_and(|&v| v < dist) {
-            continue;
-        }
-        for (&pref, c) in pre.iter().zip(cost.iter()) {
-            let mut temp = nums.clone();
-            let ndist = dist + c;
-            temp[..pref as usize].reverse();
-            let nmask = encode(&temp);
-            if costs.get(&nmask).is_none_or(|&v| v > ndist) {
-                costs.insert(nmask, ndist);
-                heap.push((Reverse(ndist), nmask, temp));
-            }
-        }
+        left += 1;
+        right -= 1;
     }
-    -1
+    let mut dsu = DSU::new(map.len());
+    left = 0;
+    right = n - 1;
+    while left < right {
+        if nums[left] != nums[right] {
+            dsu.union(map[&nums[left]], map[&nums[right]]);
+        }
+        left += 1;
+        right -= 1;
+    }
+    (map.len() - dsu.count) as i32
 }
 
-fn encode(nums: &[i32]) -> u64 {
-    nums.iter().fold(0, |acc, &i| (acc << 4) | i as u64)
+struct DSU {
+    parent: Vec<usize>,
+    rank: Vec<i32>,
+    count: usize,
+}
+
+impl DSU {
+    fn new(n: usize) -> Self {
+        Self {
+            parent: (0..n).collect(),
+            rank: vec![0; n],
+            count: n,
+        }
+    }
+
+    fn find(&mut self, v: usize) -> usize {
+        if self.parent[v] != v {
+            self.parent[v] = self.find(self.parent[v])
+        }
+        self.parent[v]
+    }
+
+    fn union(&mut self, x: usize, y: usize) {
+        let [rx, ry] = [x, y].map(|v| self.find(v));
+        if rx == ry {
+            return;
+        }
+        match self.rank[rx].cmp(&self.rank[ry]) {
+            std::cmp::Ordering::Less => self.parent[rx] = ry,
+            std::cmp::Ordering::Equal => {
+                self.parent[ry] = rx;
+                self.rank[rx] += 1;
+            }
+            std::cmp::Ordering::Greater => self.parent[ry] = rx,
+        }
+        self.count -= 1;
+    }
 }
 
 #[cfg(test)]
