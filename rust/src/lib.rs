@@ -9,72 +9,30 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn min_operations(nums: Vec<i32>) -> i32 {
-    use std::collections::HashMap;
-    let n = nums.len();
-    let mut map = HashMap::new();
-    let mut left = 0;
-    let mut right = n - 1;
-    while left < right {
-        if nums[left] != nums[right] {
-            let _n = map.len();
-            map.entry(nums[left]).or_insert(_n);
-            let _n = map.len();
-            map.entry(nums[right]).or_insert(_n);
-        }
-        left += 1;
-        right -= 1;
-    }
-    let mut dsu = DSU::new(map.len());
-    left = 0;
-    right = n - 1;
-    while left < right {
-        if nums[left] != nums[right] {
-            dsu.union(map[&nums[left]], map[&nums[right]]);
-        }
-        left += 1;
-        right -= 1;
-    }
-    (map.len() - dsu.count) as i32
-}
-
-struct DSU {
-    parent: Vec<usize>,
-    rank: Vec<i32>,
-    count: usize,
-}
-
-impl DSU {
-    fn new(n: usize) -> Self {
-        Self {
-            parent: (0..n).collect(),
-            rank: vec![0; n],
-            count: n,
-        }
-    }
-
-    fn find(&mut self, v: usize) -> usize {
-        if self.parent[v] != v {
-            self.parent[v] = self.find(self.parent[v])
-        }
-        self.parent[v]
-    }
-
-    fn union(&mut self, x: usize, y: usize) {
-        let [rx, ry] = [x, y].map(|v| self.find(v));
-        if rx == ry {
-            return;
-        }
-        match self.rank[rx].cmp(&self.rank[ry]) {
-            std::cmp::Ordering::Less => self.parent[rx] = ry,
-            std::cmp::Ordering::Equal => {
-                self.parent[ry] = rx;
-                self.rank[rx] += 1;
+pub fn minimum_buckets(hamsters: String) -> i32 {
+    let (s, n) = (hamsters.as_bytes(), hamsters.len());
+    let mut last = None;
+    let mut res = 0;
+    for (idx, &b) in s.iter().enumerate() {
+        if b == b'H' {
+            if last.is_none_or(|v| 1 + v < idx) {
+                last = Some(1 + idx);
+                if s.get(1 + idx).is_none_or(|&v| v == b'H') {
+                    if idx > 0 {
+                        if s[idx - 1] == b'H' {
+                            return -1;
+                        } else {
+                            last = Some(idx - 1)
+                        }
+                    } else {
+                        return -1;
+                    }
+                }
+                res += 1;
             }
-            std::cmp::Ordering::Greater => self.parent[ry] = rx,
         }
-        self.count -= 1;
     }
+    res
 }
 
 #[cfg(test)]
