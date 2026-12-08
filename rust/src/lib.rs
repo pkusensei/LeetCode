@@ -9,27 +9,25 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn minimum_buckets(hamsters: String) -> i32 {
-    let (s, n) = (hamsters.as_bytes(), hamsters.len());
-    let mut last = None;
+pub fn minimum_average_difference(nums: Vec<i32>) -> i32 {
+    let n = nums.len();
+    let mut prefix = 0;
+    let mut suffix: u64 = nums.iter().map(|&v| v as u64).sum();
+    let mut min = u64::MAX >> 1;
     let mut res = 0;
-    for (idx, &b) in s.iter().enumerate() {
-        if b == b'H' {
-            if last.is_none_or(|v| 1 + v < idx) {
-                last = Some(1 + idx);
-                if s.get(1 + idx).is_none_or(|&v| v == b'H') {
-                    if idx > 0 {
-                        if s[idx - 1] == b'H' {
-                            return -1;
-                        } else {
-                            last = Some(idx - 1)
-                        }
-                    } else {
-                        return -1;
-                    }
-                }
-                res += 1;
-            }
+    for (i, &num) in nums.iter().enumerate() {
+        prefix += num as u64;
+        suffix -= num as u64;
+        let a = prefix / (1 + i as u64);
+        let b = if i < n - 1 {
+            suffix / ((n - i) as u64 - 1)
+        } else {
+            0
+        };
+        let d = a.abs_diff(b);
+        if d < min {
+            min = d;
+            res = i as i32;
         }
     }
     res
