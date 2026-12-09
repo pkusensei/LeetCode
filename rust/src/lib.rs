@@ -9,28 +9,26 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn minimum_average_difference(nums: Vec<i32>) -> i32 {
-    let n = nums.len();
-    let mut prefix = 0;
-    let mut suffix: u64 = nums.iter().map(|&v| v as u64).sum();
-    let mut min = u64::MAX >> 1;
-    let mut res = 0;
-    for (i, &num) in nums.iter().enumerate() {
-        prefix += num as u64;
-        suffix -= num as u64;
-        let a = prefix / (1 + i as u64);
-        let b = if i < n - 1 {
-            suffix / ((n - i) as u64 - 1)
-        } else {
-            0
-        };
-        let d = a.abs_diff(b);
-        if d < min {
-            min = d;
-            res = i as i32;
+pub fn match_replacement(s: String, sub: String, mappings: Vec<Vec<char>>) -> bool {
+    use itertools::izip;
+    use std::collections::{HashMap, HashSet};
+    let map = mappings.iter().fold(HashMap::new(), |mut acc, v| {
+        let [a, b] = v[..] else { unreachable!() };
+        acc.entry(a as u8).or_insert(HashSet::new()).insert(b as u8);
+        acc
+    });
+    let s = s.as_bytes();
+    let sub = sub.as_bytes();
+    'out: for w in s.windows(sub.len()) {
+        for (a, b) in izip!(sub, w) {
+            if a == b || map.get(a).is_some_and(|v| v.contains(b)) {
+            } else {
+                continue 'out;
+            }
         }
+        return true;
     }
-    res
+    false
 }
 
 #[cfg(test)]
