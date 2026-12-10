@@ -6,29 +6,27 @@ mod matrix;
 mod seg_tree;
 mod trie;
 
+use std::collections::HashMap;
+
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn match_replacement(s: String, sub: String, mappings: Vec<Vec<char>>) -> bool {
-    use itertools::izip;
-    use std::collections::{HashMap, HashSet};
-    let map = mappings.iter().fold(HashMap::new(), |mut acc, v| {
-        let [a, b] = v[..] else { unreachable!() };
-        acc.entry(a as u8).or_insert(HashSet::new()).insert(b as u8);
-        acc
-    });
-    let s = s.as_bytes();
-    let sub = sub.as_bytes();
-    'out: for w in s.windows(sub.len()) {
-        for (a, b) in izip!(sub, w) {
-            if a == b || map.get(a).is_some_and(|v| v.contains(b)) {
-            } else {
-                continue 'out;
-            }
-        }
-        return true;
+pub fn array_change(nums: Vec<i32>, operations: Vec<Vec<i32>>) -> Vec<i32> {
+    let n = nums.len();
+    let mut map = HashMap::new();
+    for (i, &v) in nums.iter().enumerate() {
+        map.insert(v, i);
     }
-    false
+    for op in operations.iter() {
+        let [a, b] = op[..] else { unreachable!() };
+        let i = map.remove(&a).unwrap();
+        map.insert(b, i);
+    }
+    let mut res = vec![0; n];
+    for (num, i) in map {
+        res[i] = num;
+    }
+    res
 }
 
 #[cfg(test)]
