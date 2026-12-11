@@ -6,27 +6,25 @@ mod matrix;
 mod seg_tree;
 mod trie;
 
-use std::collections::HashMap;
-
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn array_change(nums: Vec<i32>, operations: Vec<Vec<i32>>) -> Vec<i32> {
-    let n = nums.len();
-    let mut map = HashMap::new();
-    for (i, &v) in nums.iter().enumerate() {
-        map.insert(v, i);
+pub fn can_make_subsequence(s: String, t: String) -> bool {
+    let (s, n) = (s.as_bytes(), s.len());
+    let mut no_change = 0;
+    let mut one_change = 0;
+    for b in t.bytes() {
+        if one_change >= n {
+            break;
+        }
+        let x = one_change + usize::from(s[no_change] == b);
+        let y = 1 + no_change;
+        one_change = x.max(y);
+        if s[no_change] == b {
+            no_change += 1;
+        }
     }
-    for op in operations.iter() {
-        let [a, b] = op[..] else { unreachable!() };
-        let i = map.remove(&a).unwrap();
-        map.insert(b, i);
-    }
-    let mut res = vec![0; n];
-    for (num, i) in map {
-        res[i] = num;
-    }
-    res
+    one_change >= n
 }
 
 #[cfg(test)]
