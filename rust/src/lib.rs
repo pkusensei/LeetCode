@@ -6,55 +6,51 @@ mod matrix;
 mod seg_tree;
 mod trie;
 
-use std::{
-    collections::{HashMap, HashSet},
-    sync::LazyLock,
-};
-
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn longest_good_subsequence(nums: Vec<i32>) -> i32 {
-    dfs(&nums, 0, 0, &mut HashMap::new())
-}
+pub fn balanced_splits(s: String, queries: Vec<String>) -> Vec<i32> {
+    use itertools::{Itertools, chain};
 
-fn dfs(nums: &[i32], idx: usize, prev: i32, memo: &mut HashMap<(usize, i32), i32>) -> i32 {
-    if idx >= nums.len() {
-        return 0;
+    let mut first = [None; 26];
+    let mut last = [None; 26];
+    for (i, b) in s.bytes().enumerate() {
+        let bi = usize::from(b - b'a');
+        first[bi].get_or_insert(i);
+        last[bi] = Some(i);
     }
-    if let Some(&v) = memo.get(&(idx, prev)) {
-        return v;
+    let ids = chain!(first, last)
+        .filter_map(|x| x)
+        .sorted_unstable()
+        .collect_vec();
+    let mut res = vec![];
+    let mut memo = [[-1; 26]; 26];
+    for q in queries.iter() {
+        let &[a, b] = q.as_bytes() else {
+            unreachable!()
+        };
+        if memo[usize::from(a - b'a')][usize::from(b - b'a')] > -1 {
+            res.push(memo[usize::from(a - b'a')][usize::from(b - b'a')]);
+            continue;
+        }
+        let curr = ids
+            .iter()
+            .filter(|&&i| (a..=b).contains(&s.as_bytes()[i]))
+            .copied()
+            .collect_vec();
+        let k = curr.len() / 2;
+        let v = if k == 0 {
+            0
+        } else if curr[k - 1] < curr[k] {
+            curr[k - 1] as i32
+        } else {
+            -1
+        };
+        memo[usize::from(a - b'a')][usize::from(b - b'a')] = v;
+        res.push(v);
     }
-    let skip = dfs(nums, 1 + idx, prev, memo);
-    let take = if prev == 0 {
-        1 + dfs(nums, 1 + idx, nums[idx], memo)
-    } else if P.contains(&(nums[idx] - prev).abs()) {
-        1 + dfs(nums, 1 + idx, nums[idx], memo)
-    } else {
-        0
-    };
-    let res = skip.max(take);
-    memo.insert((idx, prev), res);
     res
 }
-
-const M: usize = 10_000_000_usize;
-static P: LazyLock<HashSet<i32>> = LazyLock::new(|| {
-    let mut sieve = vec![true; 1 + M];
-    sieve[..2].fill(false);
-    for p in 2..=M.isqrt() {
-        if sieve[p] {
-            for val in (p * p..=M).step_by(p) {
-                sieve[val] = false;
-            }
-        }
-    }
-    sieve
-        .iter()
-        .enumerate()
-        .filter_map(|(i, &v)| if v { Some(i as i32) } else { None })
-        .collect()
-});
 
 #[cfg(test)]
 mod tests {
