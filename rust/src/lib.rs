@@ -9,18 +9,31 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn longest_good_subsequence(nums: Vec<i32>) -> i32 {
-    let n = nums.len();
-    (1 + n as i32) / 2
-}
+pub fn count_pairs(nums: Vec<i32>, d: i32) -> i64 {
+    use std::collections::HashMap;
 
-fn is_prime(num: i32) -> bool {
-    for v in 2..=num.isqrt() {
-        if num != v && num % v == 0 {
-            return false;
+    let mut map = HashMap::new();
+    for (i, &num) in nums.iter().enumerate() {
+        let dsum = {
+            let mut x = num;
+            let mut v = 0;
+            while x > 0 {
+                v += x % 10;
+                x /= 10;
+            }
+            v
+        };
+        map.entry(dsum).or_insert(vec![]).push(i);
+    }
+    let mut res = 0;
+    for v in map.values() {
+        for left in v {
+            let right = left + d as usize;
+            let i = v.partition_point(|&v| v < right);
+            res += v.len() - i;
         }
     }
-    num > 1
+    res as _
 }
 
 #[cfg(test)]
