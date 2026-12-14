@@ -9,45 +9,28 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn balanced_splits(s: String, queries: Vec<String>) -> Vec<i32> {
-    use itertools::{Itertools, chain};
-
-    let mut first = [None; 26];
-    let mut last = [None; 26];
-    for (i, b) in s.bytes().enumerate() {
-        let bi = usize::from(b - b'a');
-        first[bi].get_or_insert(i);
-        last[bi] = Some(i);
-    }
-    let ids = chain!(first, last)
-        .filter_map(|x| x)
-        .sorted_unstable()
-        .collect_vec();
-    let mut res = vec![];
-    let mut memo = [[-1; 26]; 26];
-    for q in queries.iter() {
-        let &[a, b] = q.as_bytes() else {
-            unreachable!()
-        };
-        if memo[usize::from(a - b'a')][usize::from(b - b'a')] > -1 {
-            res.push(memo[usize::from(a - b'a')][usize::from(b - b'a')]);
-            continue;
+pub fn count_pyramids(grid: Vec<Vec<i32>>) -> i32 {
+    let [rows, cols] = get_dimensions(&grid);
+    let mut res = 0;
+    let mut dp = grid.clone();
+    for r in (0..rows - 1).rev() {
+        for c in 1..cols - 1 {
+            if dp[1 + r][c] > 0 && dp[r][c] > 0 {
+                let v = 1 + dp[1 + r][c - 1].min(dp[1 + r][1 + c]);
+                res += v - 1;
+                dp[r][c] = v;
+            }
         }
-        let curr = ids
-            .iter()
-            .filter(|&&i| (a..=b).contains(&s.as_bytes()[i]))
-            .copied()
-            .collect_vec();
-        let k = curr.len() / 2;
-        let v = if k == 0 {
-            0
-        } else if curr[k - 1] < curr[k] {
-            curr[k - 1] as i32
-        } else {
-            -1
-        };
-        memo[usize::from(a - b'a')][usize::from(b - b'a')] = v;
-        res.push(v);
+    }
+    dp = grid.clone();
+    for r in 1..rows {
+        for c in 1..cols - 1 {
+            if dp[r][c] > 0 && dp[r - 1][c] > 0 {
+                let v = 1 + dp[r - 1][c - 1].min(dp[r - 1][1 + c]);
+                res += v - 1;
+                dp[r][c] = v;
+            }
+        }
     }
     res
 }
