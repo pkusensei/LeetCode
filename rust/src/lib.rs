@@ -9,26 +9,23 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn count_pyramids(grid: Vec<Vec<i32>>) -> i32 {
-    let [rows, cols] = get_dimensions(&grid);
-    let mut res = 0;
-    let mut dp = grid.clone();
-    for r in (0..rows - 1).rev() {
-        for c in 1..cols - 1 {
-            if dp[1 + r][c] > 0 && dp[r][c] > 0 {
-                let v = 1 + dp[1 + r][c - 1].min(dp[1 + r][1 + c]);
-                res += v - 1;
-                dp[r][c] = v;
-            }
-        }
-    }
-    dp = grid.clone();
-    for r in 1..rows {
-        for c in 1..cols - 1 {
-            if dp[r][c] > 0 && dp[r - 1][c] > 0 {
-                let v = 1 + dp[r - 1][c - 1].min(dp[r - 1][1 + c]);
-                res += v - 1;
-                dp[r][c] = v;
+pub fn find_farmland(mut land: Vec<Vec<i32>>) -> Vec<Vec<i32>> {
+    let [rows, cols] = get_dimensions(&land);
+    let mut res = vec![];
+    for r in 0..rows {
+        for c in 0..cols {
+            if land[r][c] == 1 {
+                let mut rr = r;
+                let mut cc = c;
+                while rr < rows && land[rr][c] == 1 {
+                    cc = c;
+                    while cc < cols && land[rr][cc] == 1 {
+                        land[rr][cc] = 0;
+                        cc += 1;
+                    }
+                    rr += 1;
+                }
+                res.push(vec![r as i32, c as i32, rr as i32 - 1, cc as i32 - 1]);
             }
         }
     }
