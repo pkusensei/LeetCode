@@ -9,24 +9,36 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn find_farmland(mut land: Vec<Vec<i32>>) -> Vec<Vec<i32>> {
-    let [rows, cols] = get_dimensions(&land);
-    let mut res = vec![];
-    for r in 0..rows {
-        for c in 0..cols {
-            if land[r][c] == 1 {
-                let mut rr = r;
-                let mut cc = c;
-                while rr < rows && land[rr][c] == 1 {
-                    cc = c;
-                    while cc < cols && land[rr][cc] == 1 {
-                        land[rr][cc] = 0;
-                        cc += 1;
-                    }
-                    rr += 1;
-                }
-                res.push(vec![r as i32, c as i32, rr as i32 - 1, cc as i32 - 1]);
-            }
+pub fn longest_subarray(nums: Vec<i32>) -> i32 {
+    let n = nums.len();
+    let mut prefix = Vec::with_capacity(n);
+    prefix.push(1);
+    let mut res = 1;
+    for i in 1..n {
+        if nums[i - 1] <= nums[i] {
+            prefix.push(1 + prefix.last().unwrap_or(&1));
+        } else {
+            prefix.push(1);
+        }
+        res = res.max(*prefix.last().unwrap());
+    }
+    let mut suffix = Vec::with_capacity(n);
+    suffix.push(1);
+    for i in (0..n - 1).rev() {
+        if nums[i] <= nums[1 + i] {
+            suffix.push(1 + suffix.last().unwrap_or(&1));
+        } else {
+            suffix.push(1);
+        }
+    }
+    suffix.reverse();
+    if n > 1 {
+        res = res.max(1 + prefix[n - 2]).max(1 + suffix[1]);
+    }
+    for i in 1..n - 1 {
+        res = res.max(1 + prefix[i]).max(1 + suffix[i]);
+        if nums[i - 1] <= nums[1 + i] {
+            res = res.max(1 + prefix[i - 1] + suffix[1 + i]);
         }
     }
     res
