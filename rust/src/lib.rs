@@ -9,39 +9,50 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn longest_subarray(nums: Vec<i32>) -> i32 {
+pub fn longest_arithmetic(nums: Vec<i32>) -> i32 {
     let n = nums.len();
-    let mut prefix = Vec::with_capacity(n);
-    prefix.push(1);
-    let mut res = 1;
+    let mut streak = 1;
+    let mut diff = None;
+    let mut prefix = vec![(streak, diff)];
+    let mut res = 0;
     for i in 1..n {
-        if nums[i - 1] <= nums[i] {
-            prefix.push(1 + prefix.last().unwrap_or(&1));
+        let d = nums[i] - nums[i - 1];
+        if diff.is_none_or(|v| v == d) {
+            streak += 1;
         } else {
-            prefix.push(1);
+            streak = 2;
         }
-        res = res.max(*prefix.last().unwrap());
+        diff = Some(d);
+        prefix.push((streak, diff));
+        res = res.max(1 + streak);
     }
-    let mut suffix = Vec::with_capacity(n);
-    suffix.push(1);
+    streak = 1;
+    diff = None;
+    let mut suffix = vec![(streak, diff)];
     for i in (0..n - 1).rev() {
-        if nums[i] <= nums[1 + i] {
-            suffix.push(1 + suffix.last().unwrap_or(&1));
+        let d = nums[1 + i] - nums[i];
+        if diff.is_none_or(|v| v == d) {
+            streak += 1
         } else {
-            suffix.push(1);
+            streak = 2
         }
+        diff = Some(d);
+        suffix.push((streak, diff));
+        res = res.max(1 + streak);
     }
     suffix.reverse();
-    if n > 1 {
-        res = res.max(1 + prefix[n - 2]).max(1 + suffix[1]);
-    }
     for i in 1..n - 1 {
-        res = res.max(1 + prefix[i]).max(1 + suffix[i]);
-        if nums[i - 1] <= nums[1 + i] {
-            res = res.max(1 + prefix[i - 1] + suffix[1 + i]);
+        let double = nums[1 + i] - nums[i - 1];
+        match [prefix[i - 1].1, suffix[1 + i].1] {
+            [Some(a), Some(b)] if a == b && a + b == double => {
+                res = res.max(1 + prefix[i - 1].0 + suffix[1 + i].0)
+            }
+            [Some(a), _] if 2 * a == double => res = res.max(2 + prefix[i - 1].0),
+            [_, Some(a)] if 2 * a == double => res = res.max(2 + suffix[1 + i].0),
+            _ => (),
         }
     }
-    res
+    res.min(n) as i32
 }
 
 #[cfg(test)]
