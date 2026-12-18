@@ -9,50 +9,27 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn longest_arithmetic(nums: Vec<i32>) -> i32 {
+pub fn minimum_cost(nums: Vec<i32>, cost: Vec<i32>, k: i32) -> i64 {
     let n = nums.len();
-    let mut streak = 1;
-    let mut diff = None;
-    let mut prefix = vec![(streak, diff)];
-    let mut res = 0;
-    for i in 1..n {
-        let d = nums[i] - nums[i - 1];
-        if diff.is_none_or(|v| v == d) {
-            streak += 1;
-        } else {
-            streak = 2;
-        }
-        diff = Some(d);
-        prefix.push((streak, diff));
-        res = res.max(1 + streak);
+    let mut pref_n = vec![0; 1 + n];
+    let mut pref_c = vec![0; 1 + n];
+    for (i, (&v, &c)) in nums.iter().zip(&cost).enumerate() {
+        let [v, c] = [v, c].map(i64::from);
+        pref_n[1 + i] = v + pref_n[i];
+        pref_c[1 + i] = c + pref_c[i];
     }
-    streak = 1;
-    diff = None;
-    let mut suffix = vec![(streak, diff)];
-    for i in (0..n - 1).rev() {
-        let d = nums[1 + i] - nums[i];
-        if diff.is_none_or(|v| v == d) {
-            streak += 1
-        } else {
-            streak = 2
-        }
-        diff = Some(d);
-        suffix.push((streak, diff));
-        res = res.max(1 + streak);
-    }
-    suffix.reverse();
-    for i in 1..n - 1 {
-        let double = nums[1 + i] - nums[i - 1];
-        match [prefix[i - 1].1, suffix[1 + i].1] {
-            [Some(a), Some(b)] if a == b && a + b == double => {
-                res = res.max(1 + prefix[i - 1].0 + suffix[1 + i].0)
-            }
-            [Some(a), _] if 2 * a == double => res = res.max(2 + prefix[i - 1].0),
-            [_, Some(a)] if 2 * a == double => res = res.max(2 + suffix[1 + i].0),
-            _ => (),
+
+    let mut dp = vec![i64::MAX >> 1; 1 + n];
+    dp[0] = 0;
+    for len in 1..=n {
+        for i in 0..len {
+            let curr = dp[i]
+                + pref_n[len] * (pref_c[len] - pref_c[i])
+                + i64::from(k) * (pref_c[n] - pref_c[i]);
+            dp[len] = dp[len].min(curr);
         }
     }
-    res.min(n) as i32
+    dp[n]
 }
 
 #[cfg(test)]
