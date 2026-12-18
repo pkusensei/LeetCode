@@ -19,15 +19,35 @@ pub fn minimum_cost(nums: Vec<i32>, cost: Vec<i32>, k: i32) -> i64 {
         pref_c[1 + i] = c + pref_c[i];
     }
 
-    let mut dp = vec![i64::MAX >> 1; 1 + n];
-    dp[0] = 0;
-    for len in 1..=n {
-        for i in 0..len {
-            let curr = dp[i]
-                + pref_n[len] * (pref_c[len] - pref_c[i])
-                + i64::from(k) * (pref_c[n] - pref_c[i]);
-            dp[len] = dp[len].min(curr);
+    let mut dp = vec![0; 1 + n];
+    let mut queue = vec![0; 1 + n];
+    let [mut head, mut tail] = [0, 1];
+    for right in 1..=n {
+        let slope = pref_n[right] + i64::from(k);
+        while tail - head >= 2 {
+            let [a, b] = [queue[head], queue[1 + head]];
+            if dp[b] - dp[a] <= slope * (pref_c[b] - pref_c[a]) {
+                head += 1;
+            } else {
+                break;
+            }
         }
+        let left = queue[head];
+        dp[right] = dp[left]
+            + pref_n[right] * (pref_c[right] - pref_c[left])
+            + i64::from(k) * (pref_c[n] - pref_c[left]);
+        while tail - head >= 2 {
+            let [a, b] = [queue[tail - 2], queue[tail - 1]];
+            if (dp[b] - dp[a]) * (pref_c[right] - pref_c[b])
+                >= (dp[right] - dp[b]) * (pref_c[b] - pref_c[a])
+            {
+                tail -= 1;
+            } else {
+                break;
+            }
+        }
+        queue[tail] = right;
+        tail += 1;
     }
     dp[n]
 }
