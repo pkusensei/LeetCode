@@ -9,13 +9,43 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn count_subarrays(nums: Vec<i32>) -> i32 {
-    use std::collections::HashSet;
-    let mut set = HashSet::new();
-    let mut res = 0;
-    for &num in nums.iter() {
-        res += i32::from(!set.insert(num));
+pub fn max_score(events: Vec<Vec<i32>>, transition_cost: Vec<Vec<i32>>, decay: Vec<i32>) -> i64 {
+    let n = events.len();
+    let mut memo = vec![vec![[i64::MIN >> 1; 3]; n]; n];
+    let mut res = i64::MIN;
+    for (i, &v) in events[0].iter().enumerate() {
+        res = res.max(i64::from(v) + dfs(&events, &transition_cost, &decay, 1, i, 0, &mut memo))
     }
+    res
+}
+
+fn dfs(
+    events: &[Vec<i32>],
+    transision: &[Vec<i32>],
+    decay: &[i32],
+    idx: usize,
+    prev: usize,
+    k: usize,
+    memo: &mut [Vec<[i64; 3]>],
+) -> i64 {
+    if idx >= events.len() {
+        return 0;
+    }
+    if memo[idx][k][prev] > i64::MIN >> 1 {
+        return memo[idx][k][prev];
+    }
+    let mut res = i64::MIN >> 1;
+    for (curr, &num) in events[idx].iter().enumerate() {
+        let v = if curr == prev {
+            dfs(events, transision, decay, 1 + idx, curr, 1 + k, memo)
+                - (1 + k as i64) * i64::from(decay[curr])
+        } else {
+            dfs(events, transision, decay, 1 + idx, curr, 0, memo)
+                - i64::from(transision[prev][curr])
+        };
+        res = res.max(i64::from(num) + v);
+    }
+    memo[idx][k][prev] = res;
     res
 }
 
