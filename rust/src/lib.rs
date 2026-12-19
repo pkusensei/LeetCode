@@ -9,16 +9,12 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn extremum_ratio_sum(nums: Vec<i32>) -> f64 {
-    let n = nums.len();
-    let mut res = 0.0;
-    for left in 0..n {
-        let [mut min, mut max] = [nums[left]; 2].map(|v| v as f64);
-        for right in left..n {
-            min = min.min(nums[right] as f64);
-            max = max.max(nums[right] as f64);
-            res += max / min;
-        }
+pub fn count_subarrays(nums: Vec<i32>) -> i32 {
+    use std::collections::HashSet;
+    let mut set = HashSet::new();
+    let mut res = 0;
+    for &num in nums.iter() {
+        res += i32::from(!set.insert(num));
     }
     res
 }
