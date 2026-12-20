@@ -9,55 +9,37 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn extremum_ratio_sum(nums: Vec<i32>) -> f64 {
+pub fn sub_array_ranges(nums: Vec<i32>) -> i64 {
     let n = nums.len();
-    dfs(&nums, 0, n - 1)
-}
+    let mut inc_st = vec![];
+    let mut dec_st = vec![];
+    let mut res = 0;
+    for (idx, &num) in nums.iter().enumerate() {
+        while let Some(&top) = inc_st.last()
+            && nums[top] >= num
+        {
+            inc_st.pop();
+            let left = inc_st.last().map(|&v| v as i64).unwrap_or(-1);
+            res -= i64::from(nums[top]) * (idx - top) as i64 * (top as i64 - left);
+        }
+        inc_st.push(idx);
 
-fn dfs(nums: &[i32], left: usize, right: usize) -> f64 {
-    if left == right {
-        return 1.0;
+        while let Some(&top) = dec_st.last()
+            && nums[top] <= num
+        {
+            dec_st.pop();
+            let left = dec_st.last().map(|&v| v as i64).unwrap_or(-1);
+            res += i64::from(nums[top]) * (idx - top) as i64 * (top as i64 - left);
+        }
+        dec_st.push(idx);
     }
-    let mid = left.midpoint(right);
-    let len = right - mid;
-    let mut res = dfs(nums, left, mid) + dfs(nums, 1 + mid, right);
-    let mut pref_min = vec![i32::MAX >> 1; 1 + len];
-    let mut pref_max = vec![0; 1 + len];
-    let mut sum_min = vec![0.0; 1 + len];
-    let mut sum_max = vec![0.0; 1 + len];
-    let mut sum_rat = vec![0.0; 1 + len];
-    for (idx, &num) in nums[1 + mid..=right].iter().enumerate() {
-        pref_min[1 + idx] = num.min(pref_min[idx]);
-        pref_max[1 + idx] = num.max(pref_max[idx]);
-        sum_min[1 + idx] = sum_min[idx] + 1.0 / f64::from(pref_min[1 + idx]);
-        sum_max[1 + idx] = sum_max[idx] + f64::from(pref_max[1 + idx]);
-        sum_rat[1 + idx] =
-            sum_rat[idx] + f64::from(pref_max[1 + idx]) / f64::from(pref_min[1 + idx]);
+    while let Some(top) = inc_st.pop() {
+        let left = inc_st.last().map(|&v| v as i64).unwrap_or(-1);
+        res -= i64::from(nums[top]) * (n - top) as i64 * (top as i64 - left);
     }
-    let [mut left_min, mut left_max] = [i32::MAX >> 1, 0];
-    let [mut mini, mut maxi] = [0, 0];
-    for (_idx, &num) in nums[left..=mid].iter().enumerate().rev() {
-        left_min = left_min.min(num);
-        left_max = left_max.max(num);
-        while mini < len && pref_min[1 + mini] >= left_min {
-            mini += 1;
-        }
-        while maxi < len && pref_max[1 + maxi] <= left_max {
-            maxi += 1;
-        }
-        let low = mini.min(maxi);
-        let high = mini.max(maxi);
-        // both from left
-        res += f64::from(left_max) / f64::from(left_min) * low as f64;
-        if maxi > mini {
-            // max from left, min from right
-            res += f64::from(left_max) * (sum_min[maxi] - sum_min[low]);
-        } else {
-            // min from left, max from right
-            res += (sum_max[mini] - sum_max[maxi]) / f64::from(left_min);
-        }
-        // both from right
-        res += sum_rat[len] - sum_rat[high];
+    while let Some(top) = dec_st.pop() {
+        let left = dec_st.last().map(|&v| v as i64).unwrap_or(-1);
+        res += i64::from(nums[top]) * (n - top) as i64 * (top as i64 - left);
     }
     res
 }
@@ -94,8 +76,8 @@ mod tests {
 
     #[test]
     fn basics() {
-        let nums: Vec<i32> = vec![3, 7];
-        float_eq!(extremum_ratio_sum(nums), 4.33333);
+        let nums: Vec<i32> = vec![1, 2, 3];
+        assert_eq!(sub_array_ranges(nums), 4);
     }
 
     #[test]
