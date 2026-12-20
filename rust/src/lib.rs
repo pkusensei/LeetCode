@@ -9,37 +9,110 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn count_good_arrays(nums: Vec<i32>) -> i32 {
+pub fn extremum_ratio_sum(nums: Vec<i32>) -> i64 {
     let n = nums.len();
+    let mut st = vec![];
+    let mut prev_smaller = vec![-1; n];
+    let mut next_smaller = vec![n as i64; n];
+    let mut max = 0;
+    for (idx, &num) in nums.iter().enumerate() {
+        while let Some(&top) = st.last()
+            && nums[top] > num
+        {
+            st.pop();
+            next_smaller[top] = idx as i64;
+        }
+        if let Some(&top) = st.last() {
+            prev_smaller[idx] = top as i64;
+        }
+        st.push(idx);
+        max = max.max(num);
+    }
+    let tree = SegTree::new(&nums);
     let mut res = 0;
-    let mut memo = vec![[-1; 101]; n];
-    for v in 1..=nums[0] as usize {
-        res = (res + dfs(&nums, 1, v, &mut memo)) % M
+    for (idx, &num) in nums.iter().enumerate() {
+        let total = (idx as i64 - prev_smaller[idx]) * (next_smaller[idx] - idx as i64);
+        res += total;
+        for val in (2 * num..=max).step_by(num as usize) {
+            let left = prev_smaller[idx].max(tree.find_left(idx, val));
+            let right = next_smaller[idx].min(tree.find_right(idx, val));
+            let below = (idx as i64 - left) * (right - idx as i64);
+            if below == total {
+                break;
+            }
+            res += total - below;
+        }
     }
     res
 }
 
-const M: i32 = 1_000_000_007;
-fn dfs(nums: &[i32], idx: usize, prev: usize, memo: &mut [[i32; 101]]) -> i32 {
-    if idx >= nums.len() {
-        return 1;
+struct SegTree {
+    tree: Vec<i32>,
+    n: usize,
+}
+
+impl SegTree {
+    fn new(nums: &[i32]) -> Self {
+        let n = nums.len();
+        let mut s = Self {
+            tree: vec![0; 4 * n],
+            n,
+        };
+        s.build(nums, 1, 0, n - 1);
+        s
     }
-    let upper = (nums[idx] as usize).min(1 + prev);
-    if 1 + upper < prev {
-        return 0;
+
+    fn build(&mut self, nums: &[i32], node: usize, left: usize, right: usize) {
+        if left == right {
+            self.tree[node] = nums[left];
+            return;
+        }
+        let mid = left.midpoint(right);
+        self.build(nums, 2 * node, left, mid);
+        self.build(nums, 1 + 2 * node, 1 + mid, right);
+        self.tree[node] = self.tree[2 * node].max(self.tree[1 + 2 * node]);
     }
-    let lower = 1.max(prev - 1);
-    if memo[idx][prev] > -1 {
-        return memo[idx][prev];
+
+    fn find_left(&self, idx: usize, val: i32) -> i64 {
+        self.nearest(1, 0, self.n - 1, idx, val, true)
     }
-    let mut res = 0;
-    for v in lower..=upper {
-        if v.abs_diff(prev) <= 1 {
-            res = (res + dfs(nums, 1 + idx, v, memo)) % M
+
+    fn find_right(&self, idx: usize, val: i32) -> i64 {
+        self.nearest(1, 0, self.n - 1, idx, val, false)
+    }
+
+    fn nearest(
+        &self,
+        node: usize,
+        left: usize,
+        right: usize,
+        idx: usize,
+        val: i32,
+        dir: bool,
+    ) -> i64 {
+        let missing = if dir { -1 } else { self.n as i64 };
+        // too small or out_of_range
+        if self.tree[node] < val || if dir { idx <= left } else { right <= idx } {
+            return missing;
+        }
+        if left == right {
+            return left as i64;
+        }
+        let mid = left.midpoint(right);
+        if dir {
+            let v = self.nearest(1 + 2 * node, 1 + mid, right, idx, val, true);
+            if v != -1 {
+                return v;
+            }
+            self.nearest(2 * node, left, mid, idx, val, true)
+        } else {
+            let v = self.nearest(2 * node, left, mid, idx, val, false);
+            if v != self.n as i64 {
+                return v;
+            }
+            self.nearest(1 + 2 * node, 1 + mid, right, idx, val, false)
         }
     }
-    memo[idx][prev] = res;
-    res
 }
 
 #[cfg(test)]
@@ -74,8 +147,7 @@ mod tests {
 
     #[test]
     fn basics() {
-        let nums: Vec<i32> = vec![100, 1, 2];
-        assert_eq!(count_good_arrays(nums), 4);
+        assert_eq!(extremum_ratio_sum(vec![2, 1]), 4);
     }
 
     #[test]
