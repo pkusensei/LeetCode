@@ -9,37 +9,15 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn sub_array_ranges(nums: Vec<i32>) -> i64 {
-    let n = nums.len();
-    let mut inc_st = vec![];
-    let mut dec_st = vec![];
+pub fn calculate_score(word: String, chars: String, limits: Vec<i32>) -> i32 {
+    let freq = word.bytes().fold([0; 26], |mut acc, b| {
+        acc[usize::from(b - b'a')] += 1;
+        acc
+    });
     let mut res = 0;
-    for (idx, &num) in nums.iter().enumerate() {
-        while let Some(&top) = inc_st.last()
-            && nums[top] >= num
-        {
-            inc_st.pop();
-            let left = inc_st.last().map(|&v| v as i64).unwrap_or(-1);
-            res -= i64::from(nums[top]) * (idx - top) as i64 * (top as i64 - left);
-        }
-        inc_st.push(idx);
-
-        while let Some(&top) = dec_st.last()
-            && nums[top] <= num
-        {
-            dec_st.pop();
-            let left = dec_st.last().map(|&v| v as i64).unwrap_or(-1);
-            res += i64::from(nums[top]) * (idx - top) as i64 * (top as i64 - left);
-        }
-        dec_st.push(idx);
-    }
-    while let Some(top) = inc_st.pop() {
-        let left = inc_st.last().map(|&v| v as i64).unwrap_or(-1);
-        res -= i64::from(nums[top]) * (n - top) as i64 * (top as i64 - left);
-    }
-    while let Some(top) = dec_st.pop() {
-        let left = dec_st.last().map(|&v| v as i64).unwrap_or(-1);
-        res += i64::from(nums[top]) * (n - top) as i64 * (top as i64 - left);
+    for (ch, lim) in chars.bytes().zip(limits) {
+        let bi = usize::from(ch - b'a');
+        res += freq[bi].min(lim);
     }
     res
 }
@@ -75,10 +53,7 @@ mod tests {
     }
 
     #[test]
-    fn basics() {
-        let nums: Vec<i32> = vec![1, 2, 3];
-        assert_eq!(sub_array_ranges(nums), 4);
-    }
+    fn basics() {}
 
     #[test]
     fn test() {}
