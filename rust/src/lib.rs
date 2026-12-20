@@ -9,17 +9,13 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn calculate_score(word: String, chars: String, limits: Vec<i32>) -> i32 {
-    let freq = word.bytes().fold([0; 26], |mut acc, b| {
-        acc[usize::from(b - b'a')] += 1;
-        acc
-    });
-    let mut res = 0;
-    for (ch, lim) in chars.bytes().zip(limits) {
-        let bi = usize::from(ch - b'a');
-        res += freq[bi].min(lim);
-    }
-    res
+pub fn extremum_ratio_sum(nums: Vec<i32>) -> i64 {
+    nums.chunk_by(|a, b| a == b)
+        .map(|ch| {
+            let v = ch.len();
+            (1 + v) * v / 2
+        })
+        .sum::<usize>() as i64
 }
 
 #[cfg(test)]
