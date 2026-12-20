@@ -9,13 +9,37 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn extremum_ratio_sum(nums: Vec<i32>) -> i64 {
-    nums.chunk_by(|a, b| a == b)
-        .map(|ch| {
-            let v = ch.len();
-            (1 + v) * v / 2
-        })
-        .sum::<usize>() as i64
+pub fn count_good_arrays(nums: Vec<i32>) -> i32 {
+    let n = nums.len();
+    let mut res = 0;
+    let mut memo = vec![[-1; 101]; n];
+    for v in 1..=nums[0] as usize {
+        res = (res + dfs(&nums, 1, v, &mut memo)) % M
+    }
+    res
+}
+
+const M: i32 = 1_000_000_007;
+fn dfs(nums: &[i32], idx: usize, prev: usize, memo: &mut [[i32; 101]]) -> i32 {
+    if idx >= nums.len() {
+        return 1;
+    }
+    let upper = (nums[idx] as usize).min(1 + prev);
+    if 1 + upper < prev {
+        return 0;
+    }
+    let lower = 1.max(prev - 1);
+    if memo[idx][prev] > -1 {
+        return memo[idx][prev];
+    }
+    let mut res = 0;
+    for v in lower..=upper {
+        if v.abs_diff(prev) <= 1 {
+            res = (res + dfs(nums, 1 + idx, v, memo)) % M
+        }
+    }
+    memo[idx][prev] = res;
+    res
 }
 
 #[cfg(test)]
@@ -49,7 +73,10 @@ mod tests {
     }
 
     #[test]
-    fn basics() {}
+    fn basics() {
+        let nums: Vec<i32> = vec![100, 1, 2];
+        assert_eq!(count_good_arrays(nums), 4);
+    }
 
     #[test]
     fn test() {}
