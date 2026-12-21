@@ -6,113 +6,82 @@ mod matrix;
 mod seg_tree;
 mod trie;
 
+use std::collections::HashMap;
+
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn extremum_ratio_sum(nums: Vec<i32>) -> i64 {
-    let n = nums.len();
-    let mut st = vec![];
-    let mut prev_smaller = vec![-1; n];
-    let mut next_smaller = vec![n as i64; n];
-    let mut max = 0;
-    for (idx, &num) in nums.iter().enumerate() {
-        while let Some(&top) = st.last()
-            && nums[top] > num
-        {
-            st.pop();
-            next_smaller[top] = idx as i64;
-        }
-        if let Some(&top) = st.last() {
-            prev_smaller[idx] = top as i64;
-        }
-        st.push(idx);
-        max = max.max(num);
-    }
-    let tree = SegTree::new(&nums);
-    let mut res = 0;
-    for (idx, &num) in nums.iter().enumerate() {
-        let total = (idx as i64 - prev_smaller[idx]) * (next_smaller[idx] - idx as i64);
-        res += total;
-        for val in (2 * num..=max).step_by(num as usize) {
-            let left = prev_smaller[idx].max(tree.find_left(idx, val));
-            let right = next_smaller[idx].min(tree.find_right(idx, val));
-            let below = (idx as i64 - left) * (right - idx as i64);
-            if below == total {
-                break;
-            }
-            res += total - below;
-        }
-    }
-    res
+pub fn possibly_equals(s1: String, s2: String) -> bool {
+    let s1 = s1.as_bytes();
+    let s2 = s2.as_bytes();
+    dfs(s1, s2, 0, 0, 0, &mut HashMap::new())
 }
 
-struct SegTree {
-    tree: Vec<i32>,
-    n: usize,
-}
-
-impl SegTree {
-    fn new(nums: &[i32]) -> Self {
-        let n = nums.len();
-        let mut s = Self {
-            tree: vec![0; 4 * n],
-            n,
-        };
-        s.build(nums, 1, 0, n - 1);
-        s
+fn dfs(
+    s1: &[u8],
+    s2: &[u8],
+    i1: usize,
+    i2: usize,
+    diff: i32,
+    memo: &mut HashMap<(usize, usize, i32), bool>,
+) -> bool {
+    if i1 >= s1.len() && i2 >= s2.len() {
+        return diff == 0;
     }
-
-    fn build(&mut self, nums: &[i32], node: usize, left: usize, right: usize) {
-        if left == right {
-            self.tree[node] = nums[left];
-            return;
+    let key = (i1, i2, diff);
+    if let Some(&v) = memo.get(&key) {
+        return v;
+    }
+    if let (Some(b1), Some(b2)) = (s1.get(i1), s2.get(i2))
+        && b1 == b2
+        && diff == 0
+        && dfs(s1, s2, 1 + i1, 1 + i2, 0, memo)
+    {
+        memo.insert(key, true);
+        return true;
+    }
+    if let Some(b) = s1.get(i1)
+        && b.is_ascii_alphabetic()
+        && diff > 0
+        && dfs(s1, s2, 1 + i1, i2, diff - 1, memo)
+    {
+        memo.insert(key, true);
+        return true;
+    }
+    if let Some(b) = s2.get(i2)
+        && b.is_ascii_alphabetic()
+        && diff < 0
+        && dfs(s1, s2, i1, 1 + i2, 1 + diff, memo)
+    {
+        memo.insert(key, true);
+        return true;
+    }
+    let mut val = 0;
+    let mut idx = i1;
+    while let Some(&b) = s1.get(idx)
+        && b.is_ascii_digit()
+    {
+        val = val * 10 + i32::from(b - b'0');
+        if dfs(s1, s2, 1 + idx, i2, diff - val, memo) {
+            memo.insert(key, true);
+            return true;
         }
-        let mid = left.midpoint(right);
-        self.build(nums, 2 * node, left, mid);
-        self.build(nums, 1 + 2 * node, 1 + mid, right);
-        self.tree[node] = self.tree[2 * node].max(self.tree[1 + 2 * node]);
+        idx += 1;
     }
-
-    fn find_left(&self, idx: usize, val: i32) -> i64 {
-        self.nearest(1, 0, self.n - 1, idx, val, true)
-    }
-
-    fn find_right(&self, idx: usize, val: i32) -> i64 {
-        self.nearest(1, 0, self.n - 1, idx, val, false)
-    }
-
-    fn nearest(
-        &self,
-        node: usize,
-        left: usize,
-        right: usize,
-        idx: usize,
-        val: i32,
-        dir: bool,
-    ) -> i64 {
-        let missing = if dir { -1 } else { self.n as i64 };
-        // too small or out_of_range
-        if self.tree[node] < val || if dir { idx <= left } else { right <= idx } {
-            return missing;
+    val = 0;
+    idx = i2;
+    while let Some(&b) = s2.get(idx)
+        && b.is_ascii_digit()
+    {
+        val = 10 * val + i32::from(b - b'0');
+        if dfs(s1, s2, i1, 1 + idx, val + diff, memo) {
+            memo.insert(key, true);
+            return true;
         }
-        if left == right {
-            return left as i64;
-        }
-        let mid = left.midpoint(right);
-        if dir {
-            let v = self.nearest(1 + 2 * node, 1 + mid, right, idx, val, true);
-            if v != -1 {
-                return v;
-            }
-            self.nearest(2 * node, left, mid, idx, val, true)
-        } else {
-            let v = self.nearest(2 * node, left, mid, idx, val, false);
-            if v != self.n as i64 {
-                return v;
-            }
-            self.nearest(1 + 2 * node, 1 + mid, right, idx, val, false)
-        }
+        idx += 1;
     }
+    memo.insert(key, false);
+    false
 }
 
 #[cfg(test)]
@@ -146,9 +115,7 @@ mod tests {
     }
 
     #[test]
-    fn basics() {
-        assert_eq!(extremum_ratio_sum(vec![2, 1]), 4);
-    }
+    fn basics() {}
 
     #[test]
     fn test() {}
