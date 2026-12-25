@@ -9,29 +9,42 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn appeal_sum(s: String) -> i64 {
-    let mut prev = [-1; 26];
-    let mut res = 0;
-    let mut val = 0;
-    for (i, b) in s.bytes().enumerate() {
-        let bi = usize::from(b - b'a');
-        val += i as i64 - prev[bi];
-        res += val;
-        prev[bi] = i as i64;
+pub fn flip_lights(n: i32, presses: i32) -> i32 {
+    let n = n.min(3) as usize;
+    match presses {
+        0 => 1,
+        1 => [2, 3, 4][n - 1],
+        2 => [2, 4, 7][n - 1],
+        _ => [2, 4, 8][n - 1],
     }
-    res
 }
 
-pub fn f(s: String) -> i64 {
-    let n = s.len();
-    let mut prev = [-1; 26];
-    let mut res = 0;
-    for (i, b) in s.bytes().enumerate() {
-        let bi = usize::from(b - b'a');
-        res += (i as i64 - prev[bi]) * (n - i) as i64;
-        prev[bi] = i as i64;
+pub fn f(n: i32, presses: i32) -> i32 {
+    use std::collections::HashSet;
+
+    let mut seen = HashSet::new();
+    let n = n.min(6);
+    let shift = 0.max(6 - n);
+    for cand in 0_i32..16 {
+        let b = cand.count_ones() as i32;
+        if b & 1 == presses & 1 && b <= presses {
+            let mut curr = 0;
+            if cand & (1 << 0) > 0 {
+                curr ^= 0b111_111 >> shift;
+            }
+            if cand & (1 << 1) > 0 {
+                curr ^= 0b010_101 >> shift;
+            }
+            if cand & (1 << 2) > 0 {
+                curr ^= 0b101_010 >> shift;
+            }
+            if cand & (1 << 3) > 0 {
+                curr ^= 0b100_100 >> shift;
+            }
+            seen.insert(curr);
+        }
     }
-    res
+    seen.len() as i32
 }
 
 #[cfg(test)]
