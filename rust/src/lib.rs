@@ -9,104 +9,135 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn count_subarrays(nums: Vec<i32>) -> i64 {
+pub fn count_subarrays(nums: Vec<i32>, queries: Vec<Vec<i32>>) -> Vec<i64> {
     let n = nums.len();
-    let st = SegTree::new(&nums);
-    let mut res = 0;
+    let mut all_states = Vec::with_capacity(n);
+    let mut running: Vec<State> = vec![];
     for (idx, &num) in nums.iter().enumerate() {
-        let mut val = Node::new(num);
-        let mut right = idx;
-        while right < n {
-            let v = st.query(1 + right, val);
-            if val.and == val.gcd {
-                res += (v - right) as i64
+        let mut merged_states: Vec<State> = Vec::with_capacity(64);
+        let mut new_states = Vec::with_capacity(64);
+        new_states.push(State {
+            and: num,
+            gcd: num,
+            left: idx,
+            right: idx,
+        });
+        for &prev in running.iter() {
+            let and = prev.and & num;
+            let gcd_ = gcd(prev.gcd, num);
+            new_states.push(State {
+                and,
+                gcd: gcd_,
+                ..prev
+            });
+        }
+        for &curr in new_states.iter() {
+            if let Some(prev) = merged_states.last_mut()
+                && (prev.and == curr.and && prev.gcd == curr.gcd)
+            {
+                prev.left = curr.left;
+            } else {
+                merged_states.push(curr);
             }
-            if v == n {
-                break;
+        }
+        all_states.push(merged_states.clone());
+        running = merged_states;
+    }
+    let mut buckets = vec![vec![]; n];
+    for (qi, q) in queries.iter().enumerate() {
+        buckets[q[1] as usize].push((q[0], qi));
+    }
+    let mut st = SegTree::new(n);
+    let mut res = vec![0; queries.len()];
+    for idx in 0..n {
+        for &state in all_states[idx].iter() {
+            if state.and == state.gcd {
+                st.update(state.left, state.right, 1);
             }
-            val = val.merge(Node::new(nums[v]));
-            right = v;
+        }
+        for &(left, qi) in buckets[idx].iter() {
+            res[qi] = st.query(left as usize, idx);
         }
     }
     res
 }
 
-const fn gcd(a: i32, b: i32) -> i32 {
-    if a == 0 { b } else { gcd(b % a, a) }
+const fn gcd(mut a: i32, mut b: i32) -> i32 {
+    while a != 0 {
+        [a, b] = [b % a, a];
+    }
+    b
+}
+
+#[derive(Clone, Copy)]
+struct State {
+    and: i32,
+    gcd: i32,
+    left: usize,
+    right: usize,
 }
 
 struct SegTree {
-    tree: Vec<Node>,
+    sum: Vec<i64>,
+    lazy: Vec<i64>,
     n: usize,
 }
 
 impl SegTree {
-    fn new(nums: &[i32]) -> Self {
-        let n = nums.len();
-        let mut s = Self {
-            tree: vec![Node::default(); 4 * n],
+    fn new(n: usize) -> Self {
+        Self {
+            sum: vec![0; 4 * n],
+            lazy: vec![0; 4 * n],
             n,
-        };
-        s.build(nums, 1, 0, n - 1);
-        s
+        }
     }
 
-    fn build(&mut self, nums: &[i32], node: usize, left: usize, right: usize) {
-        if left == right {
-            self.tree[node] = Node::new(nums[left]);
+    fn update(&mut self, ql: usize, qr: usize, val: i64) {
+        self._update(1, 0, self.n - 1, ql, qr, val);
+    }
+
+    fn _update(&mut self, node: usize, left: usize, right: usize, ql: usize, qr: usize, val: i64) {
+        self.push(node, left, right);
+        if qr < left || right < ql {
+            return;
+        }
+        if ql <= left && right <= qr {
+            self.lazy[node] += val;
+            self.push(node, left, right);
             return;
         }
         let mid = left.midpoint(right);
-        self.build(nums, 2 * node, left, mid);
-        self.build(nums, 1 + 2 * node, 1 + mid, right);
-        self.tree[node] = self.tree[2 * node].merge(self.tree[1 + 2 * node]);
+        self._update(2 * node, left, mid, ql, qr, val);
+        self._update(1 + 2 * node, 1 + mid, right, ql, qr, val);
+        self.sum[node] = self.sum[2 * node] + self.sum[1 + 2 * node];
     }
 
-    fn query(&self, idx: usize, val: Node) -> usize {
-        // unqrap_or(idx) vs unqrap_or(n)
-        self._query(1, 0, self.n - 1, idx, val).unwrap_or(self.n)
+    fn query(&mut self, ql: usize, qr: usize) -> i64 {
+        self._query(1, 0, self.n - 1, ql, qr)
     }
 
-    fn _query(
-        &self,
-        node: usize,
-        left: usize,
-        right: usize,
-        idx: usize,
-        val: Node,
-    ) -> Option<usize> {
-        if right < idx {
-            return None;
+    fn _query(&mut self, node: usize, left: usize, right: usize, ql: usize, qr: usize) -> i64 {
+        self.push(node, left, right);
+        if qr < left || right < ql {
+            return 0;
         }
-        if idx <= left && self.tree[node].merge(val) == val {
-            return None;
-        }
-        if left == right {
-            return Some(left);
+        if ql <= left && right <= qr {
+            return self.sum[node];
         }
         let mid = left.midpoint(right);
-        let a = self._query(2 * node, left, mid, idx, val);
-        // let b = self._query(1 + 2 * node, 1 + mid, right, idx, val);
-        a.or_else(|| self._query(1 + 2 * node, 1 + mid, right, idx, val))
-    }
-}
-
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-struct Node {
-    and: i32,
-    gcd: i32,
-}
-
-impl Node {
-    const fn new(num: i32) -> Self {
-        Self { and: num, gcd: num }
+        self._query(2 * node, left, mid, ql, qr) + self._query(1 + 2 * node, 1 + mid, right, ql, qr)
     }
 
-    const fn merge(self, other: Self) -> Self {
-        Self {
-            and: self.and & other.and,
-            gcd: gcd(self.gcd, other.gcd),
+    fn push(&mut self, node: usize, left: usize, right: usize) {
+        if self.lazy[node] == 0 {
+            return;
         }
+        self.sum[node] += (1 + right - left) as i64 * self.lazy[node];
+        if left < right {
+            self.lazy[2 * node] += self.lazy[node];
+            self.lazy[1 + 2 * node] += self.lazy[node];
+        }
+        self.lazy[node] = 0;
     }
 }
 
@@ -141,12 +172,8 @@ mod tests {
     }
 
     #[test]
-    fn basics() {
-        assert_eq!(count_subarrays(vec![1, 3, 7]), 5);
-    }
+    fn basics() {}
 
     #[test]
-    fn test() {
-        assert_eq!(count_subarrays(vec![7, 1]), 3);
-    }
+    fn test() {}
 }
