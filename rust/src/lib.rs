@@ -9,42 +9,19 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn flip_lights(n: i32, presses: i32) -> i32 {
-    let n = n.min(3) as usize;
-    match presses {
-        0 => 1,
-        1 => [2, 3, 4][n - 1],
-        2 => [2, 4, 7][n - 1],
-        _ => [2, 4, 8][n - 1],
-    }
-}
-
-pub fn f(n: i32, presses: i32) -> i32 {
-    use std::collections::HashSet;
-
-    let mut seen = HashSet::new();
-    let n = n.min(6);
-    let shift = 0.max(6 - n);
-    for cand in 0_i32..16 {
-        let b = cand.count_ones() as i32;
-        if b & 1 == presses & 1 && b <= presses {
-            let mut curr = 0;
-            if cand & (1 << 0) > 0 {
-                curr ^= 0b111_111 >> shift;
-            }
-            if cand & (1 << 1) > 0 {
-                curr ^= 0b010_101 >> shift;
-            }
-            if cand & (1 << 2) > 0 {
-                curr ^= 0b101_010 >> shift;
-            }
-            if cand & (1 << 3) > 0 {
-                curr ^= 0b100_100 >> shift;
-            }
-            seen.insert(curr);
+pub const fn max_level(mut x: i32, fast_rate: i32, slow_rate: i32, mut t: i32) -> i32 {
+    while x <= 100 {
+        if x < 70 {
+            t -= fast_rate
+        } else {
+            t -= slow_rate
         }
+        if t < 0 {
+            break;
+        }
+        x += 1;
     }
-    seen.len() as i32
+    x
 }
 
 #[cfg(test)]
