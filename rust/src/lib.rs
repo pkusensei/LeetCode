@@ -9,19 +9,17 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub const fn max_level(mut x: i32, fast_rate: i32, slow_rate: i32, mut t: i32) -> i32 {
-    while x <= 100 {
-        if x < 70 {
-            t -= fast_rate
-        } else {
-            t -= slow_rate
-        }
-        if t < 0 {
-            break;
-        }
-        x += 1;
+pub fn find_permutation_difference(s: String, t: String) -> i64 {
+    let mut sta = [const { vec![] }; 26];
+    for (i, b) in s.bytes().enumerate() {
+        sta[usize::from(b - b'a')].push(i);
     }
-    x
+    let mut res = 0;
+    for (i, b) in t.bytes().enumerate().rev() {
+        let a = sta[usize::from(b - b'a')].pop().unwrap();
+        res += a.abs_diff(i) as i64
+    }
+    res
 }
 
 #[cfg(test)]
