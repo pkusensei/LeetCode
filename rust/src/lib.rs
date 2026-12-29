@@ -9,30 +9,30 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn min_lights(lights: Vec<i32>) -> i32 {
-    let n = lights.len() as i32;
-    let mut intervals = vec![];
-    for (i, &v) in lights.iter().enumerate() {
-        if v > 0 {
-            let a = (i as i32 - v).max(0);
-            let b = (i as i32 + v).min(n - 1);
-            intervals.push([a, b]);
+pub fn max_profit(n: i32, edges: Vec<Vec<i32>>, score: Vec<i32>) -> i32 {
+    let n = n as usize;
+    let mut pre = vec![0; n];
+    for e in edges {
+        let [a, b] = [0, 1].map(|i| e[i] as usize);
+        pre[b] |= 1 << a;
+    }
+    let full = 1 << n;
+    let mut dp = vec![-1; full];
+    dp[0] = 0;
+    for mask in 0..full {
+        if dp[mask] == -1 {
+            continue;
+        }
+        let pos = 1 + mask.count_ones() as i32;
+        for next in 0..n {
+            if mask & (1 << next) > 0 || mask & pre[next] != pre[next] {
+                continue;
+            }
+            let nmask = mask | (1 << next);
+            dp[nmask] = dp[nmask].max(dp[mask] + pos * score[next]);
         }
     }
-    if intervals.is_empty() {
-        return (2 + n) / 3;
-    }
-    intervals.sort_unstable();
-    let mut end = -1;
-    let mut res = 0;
-    for [s, e] in intervals {
-        if s > end {
-            res += (1 + s - end) / 3;
-        }
-        end = end.max(e);
-    }
-    res += (1 + n - end) / 3;
-    res
+    dp[full - 1]
 }
 
 #[cfg(test)]
