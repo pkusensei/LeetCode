@@ -9,19 +9,22 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn second_highest(s: String) -> i32 {
-    let mut seen = [false; 10];
-    for b in s.bytes() {
-        if b.is_ascii_digit() {
-            seen[usize::from(b - b'0')] = true
-        }
-    }
-    seen.iter()
-        .enumerate()
-        .filter_map(|(i, &v)| if v { Some(i as i32) } else { None })
-        .rev()
-        .nth(1)
-        .unwrap_or(-1)
+pub fn scores_sum(nums: Vec<i32>) -> i32 {
+    nums.iter()
+        .map(|&num| {
+            let mut x = num;
+            let mut freq = [0; 10];
+            while x > 0 {
+                let d = x % 10;
+                x /= 10;
+                freq[d as usize] += 1
+            }
+            freq.iter()
+                .enumerate()
+                .filter_map(|(i, &f)| if f > 1 { Some(i as i32 * f) } else { None })
+                .sum::<i32>()
+        })
+        .sum()
 }
 
 #[cfg(test)]
