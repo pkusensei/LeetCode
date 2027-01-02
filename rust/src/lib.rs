@@ -9,24 +9,34 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn longest_valid_subarray(nums: Vec<i32>) -> i32 {
-    use std::collections::HashSet;
-    let n = nums.len();
-    let mut res = 0;
-    for left in 0..n {
-        let mut sum = 0;
-        let mut seen = HashSet::new();
-        for right in left..n {
-            let v = i64::from(nums[right]);
-            sum += v;
-            seen.insert(v);
-            let len = (1 + right - left) as i64;
-            if sum % len == 0 && !seen.contains(&(sum / len)) {
-                res = res.max(len)
-            }
+pub fn maximum_power_value(n: i32) -> i32 {
+    let mut left = 1;
+    let mut right = n;
+    while left < right {
+        let mid = left + (right - left) / 2;
+        if f(mid, n) < f(1 + mid, n) {
+            left = 1 + mid
+        } else {
+            right = mid
         }
     }
-    res as i32
+    mod_pow(left.into(), (n - left).into()) as i32
+}
+
+fn f(mid: i32, n: i32) -> f64 {
+    f64::from(mid).log10() * f64::from(n - mid)
+}
+
+const M: i64 = 1_000_000_007;
+const fn mod_pow(b: i64, exp: i64) -> i64 {
+    if exp == 0 {
+        return 1;
+    }
+    if exp & 1 == 0 {
+        mod_pow(b * b % M, exp >> 1)
+    } else {
+        mod_pow(b * b % M, exp >> 1) * b % M
+    }
 }
 
 #[cfg(test)]
@@ -63,5 +73,9 @@ mod tests {
     fn basics() {}
 
     #[test]
-    fn test() {}
+    fn test() {
+        assert_eq!(maximum_power_value(40), 339874290);
+        assert_eq!(maximum_power_value(48), 470126940);
+        assert_eq!(maximum_power_value(29), 953271190);
+    }
 }
