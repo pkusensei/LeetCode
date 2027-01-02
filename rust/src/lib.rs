@@ -9,22 +9,24 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn scores_sum(nums: Vec<i32>) -> i32 {
-    nums.iter()
-        .map(|&num| {
-            let mut x = num;
-            let mut freq = [0; 10];
-            while x > 0 {
-                let d = x % 10;
-                x /= 10;
-                freq[d as usize] += 1
+pub fn longest_valid_subarray(nums: Vec<i32>) -> i32 {
+    use std::collections::HashSet;
+    let n = nums.len();
+    let mut res = 0;
+    for left in 0..n {
+        let mut sum = 0;
+        let mut seen = HashSet::new();
+        for right in left..n {
+            let v = i64::from(nums[right]);
+            sum += v;
+            seen.insert(v);
+            let len = (1 + right - left) as i64;
+            if sum % len == 0 && !seen.contains(&(sum / len)) {
+                res = res.max(len)
             }
-            freq.iter()
-                .enumerate()
-                .filter_map(|(i, &f)| if f > 1 { Some(i as i32 * f) } else { None })
-                .sum::<i32>()
-        })
-        .sum()
+        }
+    }
+    res as i32
 }
 
 #[cfg(test)]
