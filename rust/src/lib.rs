@@ -9,14 +9,19 @@ mod trie;
 #[allow(unused_imports)]
 use helper::*;
 
-pub fn kth_distinct(arr: Vec<String>, k: i32) -> String {
-    use itertools::Itertools;
-    let freq = arr.iter().counts();
-    arr.iter()
-        .filter(|s| freq[s] == 1)
-        .nth(k as usize - 1)
-        .cloned()
-        .unwrap_or_default()
+pub fn second_highest(s: String) -> i32 {
+    let mut seen = [false; 10];
+    for b in s.bytes() {
+        if b.is_ascii_digit() {
+            seen[usize::from(b - b'0')] = true
+        }
+    }
+    seen.iter()
+        .enumerate()
+        .filter_map(|(i, &v)| if v { Some(i as i32) } else { None })
+        .rev()
+        .nth(1)
+        .unwrap_or(-1)
 }
 
 #[cfg(test)]
